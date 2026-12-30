@@ -2,126 +2,219 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MIRROR v2</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MIRROR</title>
 <style>
-:root{--bg:#eef3f7;--card:#fff;--line:#cfdae3;--text:#0d1820;--mute:#5d707e;--acc:#0b6bd3;--on:#fff;--up:#087a3e;--down:#c4243a;--glow:none}
-:root.dark{--bg:#020800;--card:#061402;--line:#39ff14;--text:#d9ffd0;--mute:#8fe07a;--acc:#39ff14;--on:#021000;--up:#39ff14;--down:#ff5277;--glow:0 0 12px #39ff1455}
+:root{--bg:#010a04;--card:#05180b;--line:#17602f;--text:#e6ffe8;--mute:#9bcca5;--acc:#39ff14;--on:#021000;--bad:#ff7089;--mid:#ffd36a;--glow:0 0 14px #39ff1433}
+:root.light{--bg:#eef5f0;--card:#fff;--line:#bfd8c6;--text:#0c1f12;--mute:#466352;--acc:#08763a;--on:#fff;--bad:#b91c3a;--mid:#8a5a00;--glow:none}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 ui-monospace,Menlo,monospace;padding:14px;max-width:640px;margin-inline:auto}
-.top,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-h1{margin:0;letter-spacing:6px;color:var(--acc);text-shadow:var(--glow)}
-button{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit}
-button.on{background:var(--acc);color:var(--on);font-weight:700;box-shadow:var(--glow)}
-button:disabled{opacity:.4}
-nav{display:flex;gap:6px;margin:10px 0;overflow-x:auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px;margin-bottom:8px;box-shadow:var(--glow)}
-.mute{color:var(--mute);font-size:12px}.up{color:var(--up)}.down{color:var(--down)}
-input{width:100%;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:9px;font:inherit}
-.wrap{overflow-x:auto;margin-top:8px}
-table{width:100%;border-collapse:collapse}
-td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-td:first-child,th:first-child{text-align:left}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.wrap{max-width:600px;margin:auto;padding:12px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{margin:0;letter-spacing:5px;color:var(--acc);text-shadow:var(--glow);font-size:24px}
+h2{font-size:18px;margin:14px 0 6px}
+button,select,input,a.btn{font:600 16px system-ui,sans-serif;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:10px 14px}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+input,select{width:100%;font-weight:400}
+button.on,a.btn.on{background:var(--acc);color:var(--on);border-color:var(--acc);box-shadow:var(--glow)}
+button:disabled{opacity:.45}
+.full{width:100%;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;box-shadow:var(--glow);overflow-wrap:anywhere}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.mute{color:var(--mute);font-size:14px}.up{color:var(--acc)}.down{color:var(--bad)}.mid{color:var(--mid)}
+.logo{width:36px;height:36px;border-radius:50%;background:var(--line);flex:none;display:grid;place-items:center;font-weight:700;font-size:13px;object-fit:cover}
+.score{min-width:84px;flex:none}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.kv span:last-child{text-align:right;font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+nav button{padding:6px 2px;font-size:14px}
+summary{min-height:40px;cursor:pointer;font-weight:600}
 </style>
 </head>
 <body>
-<div class="top"><h1>MIRROR</h1><button id="mode">Dark mode</button></div>
-<div class="mute">Watch only. No real trading. Traders are invented until real ones load.</div>
-<div class="card" style="margin-top:8px"><div id="src">Coin table: invented sample data.</div><button id="live" style="margin-top:6px">Load real coin prices</button><div id="tsrc" style="margin-top:8px">Traders: invented sample data.</div><button id="livet" style="margin-top:6px">Load real traders (large download)</button></div>
-<nav id="nav"></nav>
+<div class="wrap">
+<header><h1>MIRROR</h1><button id="theme">☀ Light</button></header>
+<div class="mute">See coins and traders in one place. MIRROR does not trade or hold money.</div>
 <main id="view"></main>
+<details class="card"><summary>About these numbers</summary>
+<p class="mute">Sources: CoinGecko (coins), Binance (second price), GeckoTerminal (new coins), Hyperliquid (traders). Scores are MIRROR's own simple calculation, not a safety check. Not financial advice. You can lose all your money. Past results do not tell you what happens next.</p></details>
+<div class="mute" id="refnote"></div>
+</div>
+<nav id="nav"></nav>
 <script>
-const A=["NOVA","FROG","PIXL","ZAP","ORBIT","MOCHI","VOLT","LUMA","KOBO","RIFT"],B=["","X","AI","INU","CAT","MOON"];
-let coins=[];B.forEach((b,j)=>A.forEach((a,i)=>{const s=(i*37+j*53+11)%100;coins.push({n:a+b,p:((s+1)/(j%3?10000:100)).toPrecision(2),c:(s%61)-30,r:s%3})}));
-const traders=[
- {n:"CalmKito",d:"Trades slowly and holds for weeks.",w:58,f:14,c:"KOBO"},
- {n:"NightOwl",d:"Buys new coins very early.",w:41,f:63,c:"NOVA"},
- {n:"SteadyLu",d:"Spreads money over many coins.",w:55,f:18,c:"LUMA"},
- {n:"RocketRae",d:"Chases fast-moving meme coins.",w:37,f:72,c:"FROG"},
- {n:"Zen_Ama",d:"Takes small profits often.",w:62,f:22,c:"ORBIT"},
- {n:"ByteBo",d:"Follows trading volume spikes.",w:49,f:44,c:"ZAP"},
- {n:"DeepDiver",d:"Buys coins after big drops.",w:46,f:51,c:"RIFT"}];
-let tab="Dashboard",mine=[],done={},busy=null,msg="",q="",run=0;
+/* PUT YOUR REFERRAL CODES HERE. Leave "" if you have none. */
+const REF={binance:"",bybit:"",hyperliquid:""};
+
 const $=id=>document.getElementById(id);
-const risk=f=>f>50?"🔴 High":f>25?"🟡 Medium":"🟢 Lower";
-const card=h=>"<div class='card'>"+h+"</div>";
-const analysis=t=>t.addr?t.report:"<strong>"+risk(t.f)+" risk</strong><br>"+t.n+" won "+t.w+" of every 100 trades. At the worst point they were down "+t.f+"%.<br>So $100 would have fallen to $"+(100-t.f)+" at that point.<br>Watch: "+t.c+". Past results do not tell you what happens next.";
-const rows=()=>coins.filter(c=>c.n.includes(q)).map(c=>"<tr><td>"+c.n+"</td><td>$"+c.p+"</td><td class='"+(c.c<0?"down":"up")+"'>"+(c.c>0?"+":"")+c.c+"%</td><td>"+["Low","Medium","High"][c.r]+"</td></tr>").join("");
-const views={
- Dashboard:()=>card("<div class='row'><span>Mirroring</span><strong>"+mine.length+" of 5</strong></div><div class='row'><span>Coins in table</span><strong>"+coins.length+"</strong></div>")+
-  (mine.length?"<button class='on' id='ai'"+(busy?" disabled":"")+">"+(busy?"Analyzing "+busy+"…":"AI ANALYZE")+"</button><p></p>"+mine.map((n,i)=>{const t=traders.find(x=>x.n===n);return card("<strong>"+(i+1)+". "+n+"</strong><div>"+(done[n]?analysis(t):"<span class='mute'>Waiting for analysis.</span>")+"</div>")}).join(""):card("Go to Traders and press Mirror. You can pick up to 5.")),
- Traders:()=>(msg?card(msg):"")+traders.map(t=>{const on=mine.includes(t.n);return card("<div class='row'><strong>"+t.n+"</strong><button data-m='"+t.n+"' class='"+(on?"on":"")+"'>"+(on?"Mirroring ✓":"Mirror")+"</button></div><div>"+t.d+"</div><div class='mute'>"+(t.addr?t.s:"Wins "+t.w+"% · Worst drop "+t.f+"%")+"</div>")}).join(""),
- Coins:()=>card("<div class='row'><input id='new' maxlength='10' placeholder='New coin name' aria-label='New coin name'><button id='addc'>Add</button></div>")+"<input id='find' placeholder='Search coins' aria-label='Search coins' value='"+q+"'><div class='wrap'><table><thead><tr><th>Coin</th><th>Price</th><th>24h</th><th>Risk</th></tr></thead><tbody id='tb'>"+rows()+"</tbody></table></div>"
-};
-function draw(){
- $("nav").innerHTML=Object.keys(views).map(t=>"<button data-t='"+t+"' class='"+(t===tab?"on":"")+"'>"+t+"</button>").join("");
- $("view").innerHTML=views[tab]();
-}
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function analyze(){
- const id=++run;done={};
- for(const n of [...mine]){busy=n;draw();const t=traders.find(x=>x.n===n);if(t.addr)await positions(t);else await wait(900);if(id!==run)return;done[n]=true}
- busy=null;draw();
-}
-document.addEventListener("input",e=>{if(e.target.id==="find"){q=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"");$("tb").innerHTML=rows()}});
-document.addEventListener("click",e=>{
- const b=e.target.closest("button");if(!b||b.id==="live"||b.id==="livet")return;
- if(b.id==="mode"){const d=document.documentElement.classList.toggle("dark");b.textContent=d?"Light mode":"Dark mode";return}
- if(b.id==="ai"){analyze();return}
- if(b.dataset.t){tab=b.dataset.t;msg=""}
- if(b.dataset.m){const n=b.dataset.m;msg="";run++;busy=null;
-  if(mine.includes(n)){mine=mine.filter(x=>x!==n);delete done[n]}
-  else if(mine.length<5)mine.push(n);
-  else msg="Maximum is 5. Tap one marked Mirroring to remove it first."}
- if(b.id==="addc"){const n=$("new").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
-  if(n&&!coins.some(c=>c.n===n))coins.unshift({n,p:"0.00",c:0,r:2});q=""}
- draw();
-});
-async function loadLive(){
- $("src").textContent="Loading prices…";
- try{
-  const r=await fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1");
-  if(!r.ok)throw 0;
-  const d=await r.json();
-  const list=d.filter(x=>x.current_price!=null).map(x=>{const c=+(x.price_change_percentage_24h||0).toFixed(1),a=Math.abs(c);
-   return{n:String(x.symbol).toUpperCase().replace(/[^A-Z0-9]/g,""),p:x.current_price>=1?x.current_price.toFixed(2):x.current_price.toPrecision(3),c,r:a>10?2:a>4?1:0}});
-  if(!list.length)throw 0;
-  coins=list;
-  $("src").textContent="Real prices for "+list.length+" coins from CoinGecko, loaded "+new Date().toLocaleTimeString()+". Risk is a rough guide from the 24h move only.";
-  draw();
- }catch(e){$("src").textContent="Couldn't load real prices here, so the table hasn't changed. Open the file in your phone's browser with internet on, or try again in a minute."}
-}
-$("live").onclick=loadLive;
-const usd=v=>(v<0?"-$":"$")+Math.round(Math.abs(v)).toLocaleString("en-US");
-async function loadTraders(){
- $("tsrc").textContent="Loading real traders… this can take a while.";$("livet").disabled=true;
- try{
-  const r=await fetch("https://stats-data.hyperliquid.xyz/Mainnet/leaderboard");
-  if(!r.ok)throw 0;
-  const d=await r.json();
-  const list=d.leaderboardRows.map(x=>({x,m:Object.fromEntries(x.windowPerformances).month}))
-   .filter(o=>+o.x.accountValue>10000&&+o.m.vlm>0&&+o.m.pnl>0)
-   .sort((a,b)=>b.m.pnl-a.m.pnl).slice(0,10)
-   .map(o=>{const a=String(o.x.ethAddress).replace(/[^a-zA-Z0-9]/g,"");
-    return{n:a.slice(0,6)+"…"+a.slice(-4),addr:a,d:"Real public account on Hyperliquid.",s:"Last month: "+usd(+o.m.pnl)+" profit ("+(o.m.roi*100).toFixed(0)+"%)",report:""}});
-  if(!list.length)throw 0;
-  traders.splice(0,traders.length,...list);mine=[];done={};busy=null;run++;
-  $("tsrc").textContent="Real traders: top 10 by last month's profit on Hyperliquid. Big winners may have been lucky or taken big risks.";
-  draw();
- }catch(e){$("tsrc").textContent="Couldn't load real traders here. The traders shown haven't changed."}
- $("livet").disabled=false;
-}
-async function positions(t){
- try{
-  const r=await fetch("https://api.hyperliquid.xyz/info",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"clearinghouseState",user:t.addr})});
-  if(!r.ok)throw 0;
-  const p=(await r.json()).assetPositions.map(a=>a.position).sort((a,b)=>b.positionValue-a.positionValue).slice(0,3);
-  t.report=(p.length?"Biggest open trades right now:<br>"+p.map(q=>{const c=String(q.coin).replace(/[^a-zA-Z0-9]/g,"");return "• "+usd(+q.positionValue)+" betting "+c+" goes <strong>"+(+q.szi<0?"DOWN":"UP")+"</strong>"}).join("<br>"):"No open trades found in the main market.")+"<br>These are leveraged trades (partly borrowed money), so losses can be fast.";
- }catch(e){t.report="Couldn't load this trader's open trades. Try again."}
-}
-$("livet").onclick=loadTraders;
-draw();
-loadLive();
-</script>
-</body>
-</html>
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const NA="Not verified here";
+const num=v=>v===null||v===undefined||v===""||!isFinite(+v)?null:+v;
+const money=v=>{v=num(v);if(v===null)return NA;const s=v<0?"-$":"$",a=Math.abs(v);
+ if(a>=1e9)return s+(a/1e9).toFixed(2)+"B";if(a>=1e6)return s+(a/1e6).toFixed(2)+"M";if(a>=1e3)return s+(a/1e3).toFixed(1)+"K";if(a>=1||a===0)return s+a.toFixed(2);return s+a.toPrecision(3)};
+const pct=v=>num(v)===null?NA:(v>0?"+":"")+(+v).toFixed(1)+"%";
+const clock=t=>t?new Date(t).toLocaleString("en-ZA",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):NA;
+const short=a=>a.slice(0,6)+"…"+a.slice(-4);
+const isAddr=a=>/^0x[a-fA-F0-9]{40}$/.test(a);
+const kv=(k,v)=>`<div class="kv"><span class="mute">${k}</span><span>${v}</span></div>`;
+const logo=(url,sym)=>/^https:\/\//.test(url||"")?`<img class="logo" src="${esc(url)}" alt="" loading="lazy">`:`<span class="logo">${esc(String(sym||"?").slice(0,2))}</span>`;
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+async function get(url,opt){const r=await fetch(url,opt);if(!r.ok)throw Error(r.status);return r.json()}
+const hl=body=>get("https://api.hyperliquid.xyz/info",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+
+let tab="Coins",open={},q={Coins:"",Emerging:""},filt={Coins:"All",Emerging:"All"},shown=30;
+let coins=[],binance={},binanceAt=0,pools=[],poolsAt=0,board=[],boardAt=0,status={},busy={};
+let sort="roi",win="month",minAcc=100000,riskF="All",styleF="All";
+let picks=load("m3_picks",[]).filter(isAddr).slice(0,10),reports={},myRisk=load("m3_risk",""),progress="";
+
+/* ---------- data ---------- */
+async function loadCoins(){if(busy.c)return;busy.c=1;status.c="Loading live prices…";draw();
+ try{const d=await get("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1&price_change_percentage=7d");
+  coins=d;status.c="";
+  try{const b=await get("https://data-api.binance.vision/api/v3/ticker/price");binance={};b.forEach(x=>binance[x.symbol]=+x.price);binanceAt=Date.now()}catch(e){binance={};status.c="Binance second price did not load."}
+ }catch(e){status.c="Coin prices did not load. Wait one minute, then tap Refresh."+(coins.length?" Showing older data.":"")}
+ busy.c=0;draw()}
+const NETS={eth:"Ethereum",solana:"Solana",base:"Base",bsc:"BNB Chain",arbitrum:"Arbitrum"};
+async function loadPools(){if(busy.p)return;busy.p=1;status.p="Finding new coins…";draw();
+ const out=[],fail=[];
+ await Promise.all(Object.keys(NETS).map(async n=>{try{
+  const j=await get(`https://api.geckoterminal.com/api/v2/networks/${n}/new_pools?include=base_token`);
+  const tok=new Map((j.included||[]).map(x=>[x.id,x.attributes]));
+  j.data.forEach(x=>{const a=x.attributes,t=tok.get(x.relationships?.base_token?.data?.id)||{};
+   out.push({id:n+a.address,net:n,addr:a.address,sym:t.symbol||String(a.name).split(" / ")[0],name:a.name,img:t.image_url,price:num(a.base_token_price_usd),vol:num(a.volume_usd?.h24),liq:num(a.reserve_in_usd),chg:num(a.price_change_percentage?.h24),created:a.pool_created_at,tx:a.transactions?.h24})})
+ }catch(e){fail.push(NETS[n])}}));
+ if(out.length){pools=out;poolsAt=Date.now()}
+ status.p=fail.length?"Did not load: "+fail.join(", ")+".":"";busy.p=0;draw()}
+async function loadBoard(){if(busy.t)return;busy.t=1;status.t="Downloading the public trader list (about 40 MB). Please wait…";draw();
+ try{const d=await get("https://stats-data.hyperliquid.xyz/Mainnet/leaderboard");
+  board=d.leaderboardRows.map(r=>({a:r.ethAddress,name:r.displayName,acc:num(r.accountValue),w:Object.fromEntries(r.windowPerformances)})).filter(t=>isAddr(t.a));
+  boardAt=Date.now();status.t=""}
+ catch(e){status.t="Trader list did not load. Check your internet and tap again."}
+ busy.t=0;draw()}
+
+/* ---------- risk scores ---------- */
+function coinScore(c){
+ const cap=num(c.market_cap),vol=num(c.total_volume),hi=num(c.high_24h),lo=num(c.low_24h),p=num(c.current_price),w=num(c.price_change_percentage_7d_in_currency);
+ if(!cap||vol===null||hi===null||lo===null||!p||w===null)return null;
+ const size=cap>=1e11?0:cap>=1e10?5:cap>=1e9?12:cap>=1e8?20:30;
+ const range=(hi-lo)/p*100,move=Math.round(Math.min(20,range*1.5)+Math.min(15,Math.abs(w)*.5));
+ const r=vol/cap,liq=r<.005?20:r<.01?10:r>1?20:r>.5?10:0;
+ const dates=[c.ath_date,c.atl_date].filter(Boolean).map(d=>new Date(d).getTime()),years=dates.length?(Date.now()-Math.min(...dates))/31557600000:0;
+ const age=years>=4?0:years>=1?7:15;
+ return{n:size+move+liq+age,parts:[
+  ["Size (market value "+money(cap)+")",size,30],
+  ["Price swings (day range "+range.toFixed(1)+"%, 7 days "+pct(w)+")",move,35],
+  ["Trading vs size ("+(r*100).toFixed(1)+"% traded in a day)",liq,20],
+  [years>=1?"Age (price records at least "+Math.floor(years)+" years old)":"Age (could not confirm over 1 year)",age,15]]}}
+function poolScore(p){
+ if(p.liq===null||p.vol===null||p.chg===null||!p.created)return null;
+ const h=(Date.now()-new Date(p.created))/36e5,l=p.liq<5000?35:p.liq<20000?28:p.liq<100000?18:p.liq<1e6?8:0;
+ const age=h<24?25:h<168?18:h<720?10:0,move=Math.min(25,Math.round(Math.abs(p.chg)/4)),r=p.liq>0?p.vol/p.liq:99,v=r>5?15:r>2?8:0;
+ return{n:l+age+move+v,parts:[["Money in the pool ("+money(p.liq)+")",l,35],["Age ("+ago(p.created)+")",age,25],["Price move in 24h ("+pct(p.chg)+")",move,25],["Trading vs pool money ("+r.toFixed(1)+"x)",v,15]]}}
+const ago=d=>{const h=Math.floor((Date.now()-new Date(d))/36e5);return h<1?"under 1 hour":h<48?h+" hours":Math.floor(h/24)+" days"};
+const level=n=>n>=55?"High":n>=30?"Medium":"Low";
+const colour=l=>l==="High"?"down":l==="Medium"?"mid":"up";
+const badge=(s,id)=>s?`<button class="score" data-open="${esc(id)}" aria-label="Risk ${s.n} out of 100, tap for reasons"><span class="${colour(level(s.n))}">${s.n}/100<br>${level(s.n)}</span></button>`:`<span class="score mute">No score<br>(data missing)</span>`;
+const why=s=>`<h2>Why this score?</h2>`+s.parts.map(x=>kv(x[0],x[1]+" of "+x[2])).join("")+`<div class="mute">Higher means more risk. Low is under 30, High is 55 or more.</div>`;
+
+/* ---------- trade links ---------- */
+const link=(href,text,on)=>`<a class="btn full ${on?"on":""}" href="${href}" target="_blank" rel="noopener sponsored">${text}</a>`;
+const bybit=()=>REF.bybit?"https://www.bybit.com/invite?ref="+encodeURIComponent(REF.bybit):"https://www.bybit.com";
+const hyper=()=>REF.hyperliquid?"https://app.hyperliquid.xyz/join/"+encodeURIComponent(REF.hyperliquid):"https://app.hyperliquid.xyz/trade";
+function tradeLinks(c){const s=c.symbol.toUpperCase();let h="";
+ if(binance[s+"USDT"]&&!priceCheck(c).clash)h+=link("https://www.binance.com/en/trade/"+encodeURIComponent(s)+"_USDT"+(REF.binance?"?ref="+encodeURIComponent(REF.binance):""),"Trade on Binance ↗",true);
+ h+=link(bybit(),"Open Bybit ↗")+link(hyper(),"Open Hyperliquid ↗");
+ return h+`<div class="mute">Check the coin is listed there, and that the site is allowed where you live.</div>`}
+function priceCheck(c){const b=binance[c.symbol.toUpperCase()+"USDT"],p=num(c.current_price);
+ if(!b||!p)return{text:money(p),note:"One source only"};
+ if(Math.abs(b-p)/p>.05)return{text:money(p),note:"Binance has a different price under this ticker. May be another coin.",clash:true};
+ return{text:money(Math.min(b,p))===money(Math.max(b,p))?money(p):money(Math.min(b,p))+" – "+money(Math.max(b,p)),note:"2 sources"}}
+
+/* ---------- coin and new coin lists ---------- */
+const chips=(name,list,cur)=>`<div class="chips">${list.map(x=>`<button data-f="${name}" data-v="${x}" class="${cur===x?"on":""}">${x}</button>`).join("")}</div>`;
+function coinList(){let l=coins.map(c=>({c,s:coinScore(c)})).filter(o=>(o.c.name+" "+o.c.symbol).toLowerCase().includes(q.Coins.toLowerCase()));
+ if(filt.Coins==="Low risk")l=l.filter(o=>o.s&&o.s.n<30);if(filt.Coins==="High risk")l=l.filter(o=>o.s&&o.s.n>=55);
+ if(filt.Coins==="Top volume")l.sort((a,b)=>b.c.total_volume-a.c.total_volume);
+ if(!l.length)return`<div class="card">${coins.length?"No coins match.":"No public data yet."}</div>`;
+ return l.slice(0,shown).map(({c,s})=>{const id="c"+c.id,pr=priceCheck(c),quiet=c.market_cap&&c.total_volume/c.market_cap<.002;
+  return`<div class="card"><div class="row">${logo(c.image,c.symbol)}<div class="grow"><b>${esc(c.symbol.toUpperCase())}</b> <span class="mute">${esc(c.name)}</span><div>${pr.text} <span class="${c.price_change_percentage_24h<0?"down":"up"}">${pct(c.price_change_percentage_24h)}</span></div></div>${badge(s,id)}</div>
+  ${quiet?'<div class="mid">⚠ Unusual: very little trading for its size. It may be hard to buy or sell.</div>':""}
+  <div class="mute">Listed: #${esc(c.market_cap_rank??"?")} by market value · CoinGecko ${clock(c.last_updated)}${pr.note==="2 sources"?" · Binance "+clock(binanceAt):""} · ${pr.note}</div>
+  <button class="full" data-open="${esc(id)}">${open[id]?"Close":"Why this score · Trade"}</button>
+  ${open[id]?(s?why(s):"<p>Not enough public data for a score.</p>")+tradeLinks(c):""}</div>`}).join("")+(l.length>shown?`<button class="full" id="more">Show more (${l.length-shown} left)</button>`:"")}
+function poolList(){let l=pools.map(p=>({p,s:poolScore(p)})).filter(o=>(o.p.sym+" "+o.p.name).toLowerCase().includes(q.Emerging.toLowerCase()));
+ if(filt.Emerging==="Low risk")l=l.filter(o=>o.s&&o.s.n<30);if(filt.Emerging==="High risk")l=l.filter(o=>o.s&&o.s.n>=55);
+ l.sort(filt.Emerging==="Top volume"?(a,b)=>b.p.vol-a.p.vol:(a,b)=>new Date(b.p.created)-new Date(a.p.created));
+ if(!l.length)return`<div class="card">${pools.length?"No new coins match.":"No public data yet."}</div>`;
+ return l.slice(0,shown).map(({p,s})=>{const id="p"+p.id;
+  return`<div class="card"><div class="row">${logo(p.img,p.sym)}<div class="grow"><b>${esc(p.sym)}</b> <span class="mute">${NETS[p.net]}</span><div>${money(p.price)} <span class="${p.chg<0?"down":"up"}">${pct(p.chg)}</span></div></div>${badge(s,id)}</div>
+  <div class="mute">Listed: newly created trading pool, ${p.created?ago(p.created)+" old":"age unknown"} · GeckoTerminal ${clock(poolsAt)}</div>
+  <button class="full" data-open="${esc(id)}">${open[id]?"Close":"Details"}</button>
+  ${open[id]?(s?why(s):"<p>Not enough public data for a score.</p>")+kv("Traded in 24h",money(p.vol))+kv("Buys / sells 24h",p.tx?esc(p.tx.buys)+" / "+esc(p.tx.sells):NA)+`<p class="mid">New coins are often scams. MIRROR cannot check for that.</p>`+link("https://www.geckoterminal.com/"+p.net+"/pools/"+encodeURIComponent(p.addr),"View on GeckoTerminal ↗"):""}</div>`}).join("")+(l.length>shown?`<button class="full" id="more">Show more (${l.length-shown} left)</button>`:"")}
+
+/* ---------- trader analysis: only from public records ---------- */
+const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const dur=ms=>ms===null?NA:ms<36e5?Math.max(1,Math.round(ms/6e4))+" min":ms<864e5?(ms/36e5).toFixed(1)+" hours":(ms/864e5).toFixed(1)+" days";
+function study(addr,fills,state,port){
+ const perp=fills.filter(f=>/Long|Short/.test(f.dir||"")).sort((a,b)=>a.time-b.time||0);
+ const orders={},coinPnl={};
+ perp.forEach(f=>{const p=+f.closedPnl;if(!p)return;orders[f.oid]=(orders[f.oid]||0)+p;coinPnl[f.coin]=(coinPnl[f.coin]||0)+p});
+ const res=Object.values(orders),wins=res.filter(x=>x>0),losses=res.filter(x=>x<0);
+ const live={},trades=[];let adds=0,addsDown=0;
+ perp.forEach(f=>{const start=+f.startPosition,sz=+f.sz*(f.side==="B"?1:-1),end=start+sz,px=+f.px,c=f.coin;let t=live[c];
+  const zero=x=>Math.abs(x)<1e-8;
+  if(zero(start)){t=live[c]={open:f.time,size:Math.abs(end),avg:px,pnl:0,oid:f.oid};return}
+  if(!t)return;
+  if(Math.sign(sz)===Math.sign(start)){
+   if(f.oid!==t.oid){adds++;if((start>0&&px<t.avg)||(start<0&&px>t.avg))addsDown++;t.oid=f.oid}
+   t.avg=(t.avg*t.size+px*Math.abs(sz))/(t.size+Math.abs(sz));t.size+=Math.abs(sz);return}
+  t.pnl+=+f.closedPnl;t.size=Math.abs(end);
+  if(zero(end)||Math.sign(end)!==Math.sign(start)){trades.push({ms:f.time-t.open,pnl:t.pnl});delete live[c];if(!zero(end))live[c]={open:f.time,size:Math.abs(end),avg:px,pnl:0,oid:f.oid}}});
+ const opens=perp.filter(f=>/^Open/.test(f.dir));
+ const month=Object.fromEntries(port||[]).month;let dd=null;
+ if(month?.pnlHistory?.length>1){const av=new Map(month.accountValueHistory.map(x=>[x[0],+x[1]]));let peak=+month.pnlHistory[0][1],base=av.get(month.pnlHistory[0][0])||0,worst=0,ok=false;
+  month.pnlHistory.forEach(([t,v])=>{v=+v;if(v>=peak){peak=v;base=av.get(t)||base}else if(base>0){ok=true;worst=Math.max(worst,(peak-v)/base*100)}if(base>0)ok=true});
+  if(ok)dd=Math.min(100,worst)}
+ const pos=state?(state.assetPositions||[]).map(x=>x.position):null,lev=pos&&pos.length?Math.max(...pos.map(p=>+p.leverage?.value||0)):null;
+ let risk=null;if((lev!==null&&lev>=10)||(dd!==null&&dd>=30))risk="High";else if((lev!==null&&lev>=4)||(dd!==null&&dd>=15))risk="Medium";else if(dd!==null)risk="Low";
+ const hold=median(trades.map(t=>t.ms)),style=trades.length<5?null:hold<36e5?"Very fast":hold<864e5?"Same day":"Holds days";
+ const ranked=Object.entries(coinPnl).sort((a,b)=>b[1]-a[1]);
+ return{addr,at:Date.now(),n:fills.length,from:perp[0]?.time,to:perp.at(-1)?.time,orders:res.length,
+  rate:res.length>=20?wins.length/res.length*100:null,avgW:mean(wins),avgL:mean(losses),
+  holdW:median(trades.filter(t=>t.pnl>0).map(t=>t.ms)),holdL:median(trades.filter(t=>t.pnl<0).map(t=>t.ms)),hold,trades:trades.length,style,
+  best:ranked.filter(x=>x[1]>0).slice(0,3),worst:ranked.filter(x=>x[1]<0).slice(-3).reverse(),
+  instant:opens.length?opens.filter(f=>f.crossed).length/opens.length*100:null,adds,addsDown,
+  liq:fills.filter(f=>f.liquidation&&String(f.liquidation.liquidatedUser).toLowerCase()===addr.toLowerCase()).length,dd,lev,pos,risk}}
+async function analyse(){if(busy.a||!picks.length)return;busy.a=1;const list=[...picks];
+ for(let i=0;i<list.length;i++){const a=list[i];progress=`Checking trader ${i+1} of ${list.length}…`;draw();
+  try{const [fills,state,port]=await Promise.all([hl({type:"userFills",user:a}),hl({type:"clearinghouseState",user:a}).catch(()=>null),hl({type:"portfolio",user:a}).catch(()=>null)]);
+   reports[a]=study(a,fills,state,port)}
+  catch(e){reports[a]={error:true}}
+  if(i<list.length-1)await new Promise(r=>setTimeout(r,1200))}
+ progress="";busy.a=0;draw()}
+const RANK={Low:1,Medium:2,High:3};
+function reportCard(a){const r=reports[a];
+ const head=`<div class="row"><b class="grow">${esc(short(a))}</b><button data-pick="${a}">Remove</button></div>`;
+ if(!r)return`<div class="card">${head}<div class="mute">Not checked yet.</div></div>`;
+ if(r.error)return`<div class="card">${head}<div class="mid">No public data. Tap Check again.</div></div>`;
+ const fit=myRisk&&r.risk?(RANK[r.risk]<=RANK[myRisk]?`<div class="up"><b>✓ Within your risk choice</b></div>`:`<div class="down"><b>✕ Riskier than you chose</b></div>`):"";
+ const coinsText=x=>x.length?x.map(([c,v])=>esc(c)+" "+money(v)).join("<br>"):"None in these records";
+ const plain=[];
+ if(r.avgW!==null&&r.avgL!==null)plain.push(r.avgW>Math.abs(r.avgL)?"Wins are bigger than losses on average.":"Losses are bigger than wins on average.");
+ if(r.holdW!==null&&r.holdL!==null)plain.push(r.holdL>r.holdW?"Holds losing trades longer than winning ones.":r.holdL<r.holdW?"Closes losing trades sooner than winning ones.":"Holds winning and losing trades about as long.");
+ if(r.adds)plain.push(r.addsDown>r.adds/2?"Often buys more when a trade is going against them. Dangerous to copy.":"Mostly does not add to losing trades.");
+ if(r.liq)plain.push("Has been force-closed (liquidated) in these records.");
+ return`<div class="card">${head}<div><b class="${r.risk?colour(r.risk):"mute"}">Risk: ${r.risk||NA}</b></div>${fit}
+ ${plain.map(t=>`<div>• ${t}</div>`).join("")||'<div class="mute">Too little data to describe habits.</div>'}
+ <h2>Winning and losing</h2>
+ ${kv("Win rate (closing orders)",r.rate===null?NA+" (under 20 orders)":r.rate.toFixed(0)+"% of "+r.orders)}
+ ${kv("Average win",money(r.avgW))}${kv("Average loss",money(r.avgL))}
+ ${kv("Made money on",coinsText(r.best))}${kv("Lost money on",coinsText(r.worst))}
+ <h2>How they trade</h2>
+ ${kv("Typical hold time",r.trades?dur(r.hold)+" ("+r.trades+" full trades)":NA)}
+ ${kv("Winners held",dur(r.holdW))}${kv("Losers held",dur(r.holdL))}
+ ${kv("Entry: buys instantly",r.instant===null?NA:r.instant.toFixed(0)+"% of opening fills")}
+ ${kv("Added to a losing trade",r.adds?r.addsDown+" of "+r.add
