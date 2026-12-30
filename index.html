@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MIRROR v2</title>
+<style>
+:root{--bg:#eef3f7;--card:#fff;--line:#cfdae3;--text:#0d1820;--mute:#5d707e;--acc:#0b6bd3;--on:#fff;--up:#087a3e;--down:#c4243a;--glow:none}
+:root.dark{--bg:#020800;--card:#061402;--line:#39ff14;--text:#d9ffd0;--mute:#8fe07a;--acc:#39ff14;--on:#021000;--up:#39ff14;--down:#ff5277;--glow:0 0 12px #39ff1455}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 ui-monospace,Menlo,monospace;padding:14px;max-width:640px;margin-inline:auto}
+.top,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{margin:0;letter-spacing:6px;color:var(--acc);text-shadow:var(--glow)}
+button{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit}
+button.on{background:var(--acc);color:var(--on);font-weight:700;box-shadow:var(--glow)}
+button:disabled{opacity:.4}
+nav{display:flex;gap:6px;margin:10px 0;overflow-x:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px;margin-bottom:8px;box-shadow:var(--glow)}
+.mute{color:var(--mute);font-size:12px}.up{color:var(--up)}.down{color:var(--down)}
+input{width:100%;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:9px;font:inherit}
+.wrap{overflow-x:auto;margin-top:8px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
+</style>
+</head>
+<body>
+<div class="top"><h1>MIRROR</h1><button id="mode">Dark mode</button></div>
+<div class="mute">Watch only. No real trading. Traders are invented until real ones load.</div>
+<div class="card" style="margin-top:8px"><div id="src">Coin table: invented sample data.</div><button id="live" style="margin-top:6px">Load real coin prices</button><div id="tsrc" style="margin-top:8px">Traders: invented sample data.</div><button id="livet" style="margin-top:6px">Load real traders (large download)</button></div>
+<nav id="nav"></nav>
+<main id="view"></main>
+<script>
+const A=["NOVA","FROG","PIXL","ZAP","ORBIT","MOCHI","VOLT","LUMA","KOBO","RIFT"],B=["","X","AI","INU","CAT","MOON"];
+let coins=[];B.forEach((b,j)=>A.forEach((a,i)=>{const s=(i*37+j*53+11)%100;coins.push({n:a+b,p:((s+1)/(j%3?10000:100)).toPrecision(2),c:(s%61)-30,r:s%3})}));
+const traders=[
+ {n:"CalmKito",d:"Trades slowly and holds for weeks.",w:58,f:14,c:"KOBO"},
+ {n:"NightOwl",d:"Buys new coins very early.",w:41,f:63,c:"NOVA"},
+ {n:"SteadyLu",d:"Spreads money over many coins.",w:55,f:18,c:"LUMA"},
+ {n:"RocketRae",d:"Chases fast-moving meme coins.",w:37,f:72,c:"FROG"},
+ {n:"Zen_Ama",d:"Takes small profits often.",w:62,f:22,c:"ORBIT"},
+ {n:"ByteBo",d:"Follows trading volume spikes.",w:49,f:44,c:"ZAP"},
+ {n:"DeepDiver",d:"Buys coins after big drops.",w:46,f:51,c:"RIFT"}];
+let tab="Dashboard",mine=[],done={},busy=null,msg="",q="",run=0;
+const $=id=>document.getElementById(id);
+const risk=f=>f>50?"🔴 High":f>25?"🟡 Medium":"🟢 Lower";
+const card=h=>"<div class='card'>"+h+"</div>";
+const analysis=t=>t.addr?t.report:"<strong>"+risk(t.f)+" risk</strong><br>"+t.n+" won "+t.w+" of every 100 trades. At the worst point they were down "+t.f+"%.<br>So $100 would have fallen to $"+(100-t.f)+" at that point.<br>Watch: "+t.c+". Past results do not tell you what happens next.";
+const rows=()=>coins.filter(c=>c.n.includes(q)).map(c=>"<tr><td>"+c.n+"</td><td>$"+c.p+"</td><td class='"+(c.c<0?"down":"up")+"'>"+(c.c>0?"+":"")+c.c+"%</td><td>"+["Low","Medium","High"][c.r]+"</td></tr>").join("");
+const views={
+ Dashboard:()=>card("<div class='row'><span>Mirroring</span><strong>"+mine.length+" of 5</strong></div><div class='row'><span>Coins in table</span><strong>"+coins.length+"</strong></div>")+
+  (mine.length?"<button class='on' id='ai'"+(busy?" disabled":"")+">"+(busy?"Analyzing "+busy+"…":"AI ANALYZE")+"</button><p></p>"+mine.map((n,i)=>{const t=traders.find(x=>x.n===n);return card("<strong>"+(i+1)+". "+n+"</strong><div>"+(done[n]?analysis(t):"<span class='mute'>Waiting for analysis.</span>")+"</div>")}).join(""):card("Go to Traders and press Mirror. You can pick up to 5.")),
+ Traders:()=>(msg?card(msg):"")+traders.map(t=>{const on=mine.includes(t.n);return card("<div class='row'><strong>"+t.n+"</strong><button data-m='"+t.n+"' class='"+(on?"on":"")+"'>"+(on?"Mirroring ✓":"Mirror")+"</button></div><div>"+t.d+"</div><div class='mute'>"+(t.addr?t.s:"Wins "+t.w+"% · Worst drop "+t.f+"%")+"</div>")}).join(""),
+ Coins:()=>card("<div class='row'><input id='new' maxlength='10' placeholder='New coin name' aria-label='New coin name'><button id='addc'>Add</button></div>")+"<input id='find' placeholder='Search coins' aria-label='Search coins' value='"+q+"'><div class='wrap'><table><thead><tr><th>Coin</th><th>Price</th><th>24h</th><th>Risk</th></tr></thead><tbody id='tb'>"+rows()+"</tbody></table></div>"
+};
+function draw(){
+ $("nav").innerHTML=Object.keys(views).map(t=>"<button data-t='"+t+"' class='"+(t===tab?"on":"")+"'>"+t+"</button>").join("");
+ $("view").innerHTML=views[tab]();
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function analyze(){
+ const id=++run;done={};
+ for(const n of [...mine]){busy=n;draw();const t=traders.find(x=>x.n===n);if(t.addr)await positions(t);else await wait(900);if(id!==run)return;done[n]=true}
+ busy=null;draw();
+}
+document.addEventListener("input",e=>{if(e.target.id==="find"){q=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"");$("tb").innerHTML=rows()}});
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b||b.id==="live"||b.id==="livet")return;
+ if(b.id==="mode"){const d=document.documentElement.classList.toggle("dark");b.textContent=d?"Light mode":"Dark mode";return}
+ if(b.id==="ai"){analyze();return}
+ if(b.dataset.t){tab=b.dataset.t;msg=""}
+ if(b.dataset.m){const n=b.dataset.m;msg="";run++;busy=null;
+  if(mine.includes(n)){mine=mine.filter(x=>x!==n);delete done[n]}
+  else if(mine.length<5)mine.push(n);
+  else msg="Maximum is 5. Tap one marked Mirroring to remove it first."}
+ if(b.id==="addc"){const n=$("new").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(n&&!coins.some(c=>c.n===n))coins.unshift({n,p:"0.00",c:0,r:2});q=""}
+ draw();
+});
+async function loadLive(){
+ $("src").textContent="Loading prices…";
+ try{
+  const r=await fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1");
+  if(!r.ok)throw 0;
+  const d=await r.json();
+  const list=d.filter(x=>x.current_price!=null).map(x=>{const c=+(x.price_change_percentage_24h||0).toFixed(1),a=Math.abs(c);
+   return{n:String(x.symbol).toUpperCase().replace(/[^A-Z0-9]/g,""),p:x.current_price>=1?x.current_price.toFixed(2):x.current_price.toPrecision(3),c,r:a>10?2:a>4?1:0}});
+  if(!list.length)throw 0;
+  coins=list;
+  $("src").textContent="Real prices for "+list.length+" coins from CoinGecko, loaded "+new Date().toLocaleTimeString()+". Risk is a rough guide from the 24h move only.";
+  draw();
+ }catch(e){$("src").textContent="Couldn't load real prices here, so the table hasn't changed. Open the file in your phone's browser with internet on, or try again in a minute."}
+}
+$("live").onclick=loadLive;
+const usd=v=>(v<0?"-$":"$")+Math.round(Math.abs(v)).toLocaleString("en-US");
+async function loadTraders(){
+ $("tsrc").textContent="Loading real traders… this can take a while.";$("livet").disabled=true;
+ try{
+  const r=await fetch("https://stats-data.hyperliquid.xyz/Mainnet/leaderboard");
+  if(!r.ok)throw 0;
+  const d=await r.json();
+  const list=d.leaderboardRows.map(x=>({x,m:Object.fromEntries(x.windowPerformances).month}))
+   .filter(o=>+o.x.accountValue>10000&&+o.m.vlm>0&&+o.m.pnl>0)
+   .sort((a,b)=>b.m.pnl-a.m.pnl).slice(0,10)
+   .map(o=>{const a=String(o.x.ethAddress).replace(/[^a-zA-Z0-9]/g,"");
+    return{n:a.slice(0,6)+"…"+a.slice(-4),addr:a,d:"Real public account on Hyperliquid.",s:"Last month: "+usd(+o.m.pnl)+" profit ("+(o.m.roi*100).toFixed(0)+"%)",report:""}});
+  if(!list.length)throw 0;
+  traders.splice(0,traders.length,...list);mine=[];done={};busy=null;run++;
+  $("tsrc").textContent="Real traders: top 10 by last month's profit on Hyperliquid. Big winners may have been lucky or taken big risks.";
+  draw();
+ }catch(e){$("tsrc").textContent="Couldn't load real traders here. The traders shown haven't changed."}
+ $("livet").disabled=false;
+}
+async function positions(t){
+ try{
+  const r=await fetch("https://api.hyperliquid.xyz/info",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"clearinghouseState",user:t.addr})});
+  if(!r.ok)throw 0;
+  const p=(await r.json()).assetPositions.map(a=>a.position).sort((a,b)=>b.positionValue-a.positionValue).slice(0,3);
+  t.report=(p.length?"Biggest open trades right now:<br>"+p.map(q=>{const c=String(q.coin).replace(/[^a-zA-Z0-9]/g,"");return "• "+usd(+q.positionValue)+" betting "+c+" goes <strong>"+(+q.szi<0?"DOWN":"UP")+"</strong>"}).join("<br>"):"No open trades found in the main market.")+"<br>These are leveraged trades (partly borrowed money), so losses can be fast.";
+ }catch(e){t.report="Couldn't load this trader's open trades. Try again."}
+}
+$("livet").onclick=loadTraders;
+draw();
+loadLive();
+</script>
+</body>
+</html>
