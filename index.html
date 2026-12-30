@@ -182,7 +182,7 @@ function study(addr,fills,state,port){
  let risk=null;if((lev!==null&&lev>=10)||(dd!==null&&dd>=30))risk="High";else if((lev!==null&&lev>=4)||(dd!==null&&dd>=15))risk="Medium";else if(dd!==null)risk="Low";
  const hold=median(trades.map(t=>t.ms)),style=trades.length<5?null:hold<36e5?"Very fast":hold<864e5?"Same day":"Holds days";
  const ranked=Object.entries(coinPnl).sort((a,b)=>b[1]-a[1]);
- return{addr,at:Date.now(),n:fills.length,from:perp[0]?.time,to:perp.at(-1)?.time,orders:res.length,
+ return{addr,at:Date.now(),n:fills.length,from:perp[0]?.time,to:perp.length?perp[perp.length-1].time:null,orders:res.length,
   rate:res.length>=20?wins.length/res.length*100:null,avgW:mean(wins),avgL:mean(losses),
   holdW:median(trades.filter(t=>t.pnl>0).map(t=>t.ms)),holdL:median(trades.filter(t=>t.pnl<0).map(t=>t.ms)),hold,trades:trades.length,style,
   best:ranked.filter(x=>x[1]>0).slice(0,3),worst:ranked.filter(x=>x[1]<0).slice(-3).reverse(),
@@ -217,4 +217,71 @@ function reportCard(a){const r=reports[a];
  ${kv("Typical hold time",r.trades?dur(r.hold)+" ("+r.trades+" full trades)":NA)}
  ${kv("Winners held",dur(r.holdW))}${kv("Losers held",dur(r.holdL))}
  ${kv("Entry: buys instantly",r.instant===null?NA:r.instant.toFixed(0)+"% of opening fills")}
- ${kv("Added to a losing trade",r.adds?r.addsDown+" of "+r.add
+ ${kv("Added to a losing trade",r.adds
+?r.addsDown+" of "+r.adds+" add-ons":"No add-ons seen")}
+ ${kv("Loss cutting rule (stop-loss)",NA)}
+ <h2>Danger</h2>
+ ${kv("Worst profit drop, 1 month (estimate)",r.dd===null?NA:r.dd.toFixed(0)+"% of account")}
+ ${kv("Highest borrowing now",r.lev===null?(r.pos?"No open trades":NA):r.lev+"x")}
+ ${kv("Forced closes seen",r.liq)}
+ <h2>Open now</h2>
+ ${r.pos===null?NA:r.pos.length?r.pos.slice(0,5).map(p=>kv(esc(p.coin)+" · "+(+p.szi<0?"betting DOWN":"betting UP"),money(p.positionValue))).join(""):"No open trades in the main market."}
+ <p class="mute">Source: Hyperliquid, checked ${clock(r.at)}. Based on the latest ${r.n} fills${r.from?", "+clock(r.from)+" to "+clock(r.to):""} (2,000 is the most one request gives). Futures trades only. Fees not subtracted. Not their whole history.</p>
+ ${link("https://app.hyperliquid.xyz/explorer/address/"+a,"See this trader ↗")}${link(hyper(),"Trade on Hyperliquid ↗",true)}</div>`}
+
+/* ---------- screens ---------- */
+function traderList(){
+ let l=board.filter(t=>t.w[win]&&t.acc!==null&&t.acc>=minAcc&&+t.w[win].vlm>0&&num(t.w[win][sort])!==null);
+ l.sort((a,b)=>b.w[win][sort]-a.w[win][sort]);
+ if(riskF!=="All")l=l.filter(t=>reports[t.a]?.risk===riskF);
+ if(styleF!=="All")l=l.filter(t=>reports[t.a]?.style===styleF);
+ if(!l.length)return`<div class="card">${board.length?"No traders match. Risk and style filters only work on traders you have already checked.":"Tap the green button to load traders."}</div>`;
+ return l.slice(0,shown).map((t,i)=>{const w=t.w[win],on=picks.includes(t.a);return`<div class="card"><b>#${i+1} ${esc(t.name||short(t.a))}</b><div class="mute">${esc(short(t.a))} · Hyperliquid</div>
+  ${kv("Return (ROI)",`<span class="${w.roi<0?"down":"up"}">${num(w.roi)===null?NA:pct(w.roi*100)}</span>`)}${kv("Profit (PnL)",money(w.pnl))}${kv("Account size",money(t.acc))}
+  <div class="mute">Listed: rank by ${sort==="roi"?"return %":"profit $"}. Updated ${clock(boardAt)}.</div>
+  <button class="full ${on?"on":""}" data-pick="${t.a}">${on?"✓ Selected":"Select trader"}</button></div>`}).join("")+(l.length>shown?`<button class="full" id="more">Show more</button>`:"")}
+const opt=(v,t,cur)=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${t}</option>`;
+const screens={
+ Coins:()=>`<h2>Coins</h2><button class="on full" data-load="c">↻ Refresh prices</button><p class="mute">${status.c||""}</p><input id="search" type="search" placeholder="Search coin name" value="${esc(q.Coins)}" aria-label="Search coins">${chips("Coins",["All","Low risk","High risk","Top volume"],filt.Coins)}<div id="list">${coinList()}</div>`,
+ Emerging:()=>`<h2>New coins</h2><button class="on full" data-load="p">↻ Find new coins</button><p class="mute">${status.p||""}</p><input id="search" type="search" placeholder="Search new coins" value="${esc(q.Emerging)}" aria-label="Search new coins">${chips("Emerging",["All","Low risk","High risk","Top volume"],filt.Emerging)}<div id="list">${poolList()}</div>`,
+ Traders:()=>`<h2>Traders</h2><p>1. Load. 2. Select up to 10. 3. Open My Mirror.</p><button class="on full" data-load="t" ${busy.t?"disabled":""}>${board.length?"↻ Reload traders":"Load top traders"} (about 40 MB)</button><p class="mute">${status.t||""}</p>
+  <details class="card"><summary>Filters</summary>
+  <p><select data-s="sort" aria-label="Sort by">${opt("roi","Sort by return %",sort)}${opt("pnl","Sort by profit $",sort)}</select></p>
+  <p><select data-s="win" aria-label="Time period">${opt("week","Last week",win)}${opt("month","Last month",win)}${opt("allTime","All time",win)}</select></p>
+  <p><select data-s="minAcc" aria-label="Account size">${opt(10000,"Accounts $10K and up",minAcc)}${opt(100000,"Accounts $100K and up",minAcc)}${opt(1000000,"Accounts $1M and up",minAcc)}</select></p>
+  <p><select data-s="riskF" aria-label="Risk">${["All","Low","Medium","High"].map(x=>opt(x,"Risk: "+x,riskF)).join("")}</select></p>
+  <p><select data-s="styleF" aria-label="Style">${["All","Very fast","Same day","Holds days"].map(x=>opt(x,"Style: "+x,styleF)).join("")}</select></p></details>
+  <div id="list">${traderList()}</div>`,
+ "My Mirror":()=>`<h2>My Mirror (${picks.length} of 10)</h2><p>How much risk can you handle?</p><div class="chips">${["Low","Medium","High"].map(x=>`<button data-risk="${x}" class="${myRisk===x?"on":""}">${x}</button>`).join("")}</div>
+  ${picks.length?`<button class="on full" id="analyse" ${busy.a?"disabled":""}>${progress||"Check my traders"}</button>`:`<button class="on full" data-tab="Traders">Choose traders first</button>`}
+  ${[...picks].sort((a,b)=>(RANK[reports[a]?.risk]||9)-(RANK[reports[b]?.risk]||9)).map(reportCard).join("")}
+  <details class="card"><summary>Add a wallet address yourself</summary><p><input id="addr" placeholder="0x… public address" aria-label="Wallet address" autocomplete="off"></p><button class="full" id="addAddr">Add trader</button></details>`};
+function draw(){
+ $("nav").innerHTML=Object.keys(screens).map(t=>`<button data-tab="${t}" class="${tab===t?"on":""}">${t}${t==="My Mirror"&&picks.length?" "+picks.length:""}</button>`).join("");
+ if(document.activeElement?.id==="search"){$("list").innerHTML=tab==="Coins"?coinList():poolList();return}
+ const filtersOpen=$("view").querySelector("details")?.open,typed=$("addr")?.value;
+ $("view").innerHTML=screens[tab]();
+ const d=$("view").querySelector("details");if(d&&filtersOpen&&tab==="Traders")d.open=true;
+ if(typed&&$("addr"))$("addr").value=typed}
+function pick(a){if(!isAddr(a))return alert("That is not a valid wallet address.");
+ if(picks.includes(a)){picks=picks.filter(x=>x!==a);delete reports[a]}else if(picks.length>=10)return alert("Maximum is 10. Remove one first.");else picks.push(a);
+ store("m3_picks",picks);draw()}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(b.id==="theme"){const l=document.documentElement.classList.toggle("light");b.textContent=l?"☾ Dark":"☀ Light";return}
+ if(d.tab){tab=d.tab;shown=30;draw();scrollTo(0,0);if(tab==="Coins"&&!coins.length)loadCoins();if(tab==="Emerging"&&!pools.length)loadPools();return}
+ if(d.load){({c:loadCoins,p:loadPools,t:loadBoard})[d.load]();return}
+ if(d.open){open[d.open]=!open[d.open];draw()}
+ if(d.f){filt[d.f]=d.v;shown=30;draw()}
+ if(d.pick)pick(d.pick);
+ if(d.risk){myRisk=d.risk;store("m3_risk",myRisk);draw()}
+ if(b.id==="more"){shown+=30;draw()}
+ if(b.id==="analyse")analyse();
+ if(b.id==="addAddr"){const a=$("addr").value.trim();if(!picks.includes(a))pick(a)}});
+document.addEventListener("input",e=>{if(e.target.id==="search"){q[tab]=e.target.value;shown=30;$("list").innerHTML=tab==="Coins"?coinList():poolList()}});
+document.addEventListener("change",e=>{const s=e.target.dataset.s;if(!s)return;const v=e.target.value;
+ if(s==="sort")sort=v;if(s==="win")win=v;if(s==="minAcc")minAcc=+v;if(s==="riskF")riskF=v;if(s==="styleF")styleF=v;shown=30;$("list").innerHTML=traderList()});
+if(REF.binance||REF.bybit||REF.hyperliquid)$("refnote").textContent="MIRROR may earn a fee if you sign up or trade through these links.";
+draw();loadCoins();
+</script>
+</body>
+</html>
